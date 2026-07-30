@@ -25,9 +25,10 @@ def auth_token(unique_user):
     """Фикстура для создания пользователя и получения токена авторизации."""
     with allure.step("Создание пользователя и получение токена"):
         response = requests.post(f"{BASE_URL}/auth/register", json=unique_user)
+        assert response.status_code == 200, f"Не удалось создать пользователя: {response.text}"
         token = response.json().get("accessToken")
         yield token
-        # Удаление пользователя после теста (опционально, но улучшает чистоту)
+        # Удаление пользователя после теста
         headers = {"Authorization": token}
         requests.delete(f"{BASE_URL}/auth/user", headers=headers)
 
