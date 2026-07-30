@@ -16,7 +16,8 @@ class TestCreateOrder:
             response = requests.post(f"{BASE_URL}/orders", json=order_data, headers=headers)
         
         with allure.step("Проверка ответа"):
-            assert response.status_code == 200
+            assert response.status_code == 200, \
+                f"Ожидался 200, получен {response.status_code}. Ответ: {response.text}"
             assert response.json()["success"] is True
             assert "order" in response.json()
             assert "number" in response.json()["order"]
@@ -25,13 +26,15 @@ class TestCreateOrder:
     def test_create_order_without_auth(self, valid_ingredient_hashes):
         order_data = {"ingredients": valid_ingredient_hashes}
         
-        with allure.step("Отправка запроса на создание заказа (без авторизации)"):
+        with allure.step("Отправка запроса на создание заказа без токена авторизации"):
             response = requests.post(f"{BASE_URL}/orders", json=order_data)
         
-        with allure.step("Проверка ответа"):
-            # По документации, неавторизованный пользователь должен быть перенаправлен,
-            # но API возвращает ошибку авторизации
-            assert response.status_code in [401, 403]
+        with allure.step("Проверка ответа согласно документации"):
+            # Согласно документации (стр. 5): только авторизованные пользователи могут делать заказы
+            assert response.status_code == 401, \
+                f"Ожидался статус 401, получен {response.status_code}. Ответ: {response.text}"
+            assert response.json()["success"] is False
+            assert response.json()["message"] == "You should be authorised"
 
     @allure.title("Создание заказа с ингредиентами")
     def test_create_order_with_ingredients(self, auth_token, valid_ingredient_hashes):
@@ -44,6 +47,8 @@ class TestCreateOrder:
         with allure.step("Проверка ответа"):
             assert response.status_code == 200
             assert response.json()["success"] is True
+            assert "order" in response.json()
+            assert "number" in response.json()["order"]
 
     @allure.title("Создание заказа без ингредиентов")
     def test_create_order_without_ingredients(self, auth_token):
