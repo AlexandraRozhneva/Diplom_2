@@ -1,6 +1,12 @@
+import sys
+import os
 import pytest
 import requests
 import allure
+
+# Добавляем корневую директорию проекта в sys.path
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 from helpers.data_generators import generate_user_data, get_ingredient_hashes, get_invalid_hash
 
 BASE_URL = "https://stellarburgers.education-services.ru/api"
@@ -23,8 +29,11 @@ def registered_user(new_user_data):
         }
         # Удаление пользователя после теста
         with allure.step("Удаление тестового пользователя"):
-            headers = {"Authorization": token}
-            requests.delete(f"{BASE_URL}/auth/user", headers=headers)
+            try:
+                headers = {"Authorization": token}
+                requests.delete(f"{BASE_URL}/auth/user", headers=headers)
+            except Exception as e:
+                print(f"Не удалось удалить пользователя: {e}")
 
 @pytest.fixture
 def ingredient_hashes():
